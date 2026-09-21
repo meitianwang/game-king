@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>游戏王 · 决斗都市 — Solid Vision</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🃏</text></svg>" />
+  <link rel="stylesheet" href="/src/ui/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene3d"></canvas>
+
+    <!-- 标题画面 -->
+    <div id="title-screen">
+      <div class="title-inner">
+        <h1 class="game-title"><span>遊</span><span>戯</span><span>王</span></h1>
+        <div class="game-subtitle">决 斗 都 市 · SOLID VISION SYSTEM</div>
+        <div class="vs-banner">武藤游戏 <em>VS</em> 海马濑人</div>
+        <button id="btn-start" class="btn-duel">决 斗！</button>
+        <div class="title-hint">还原动漫战斗城市规则 · LP4000 · 祭品/融合/仪式召唤</div>
+      </div>
+    </div>
+
+    <!-- 对战 HUD -->
+    <div id="hud" class="hidden">
+      <!-- 对手信息 -->
+      <div id="opp-panel" class="player-panel top">
+        <div class="avatar kaiba"></div>
+        <div class="pinfo">
+          <div class="pname">海马濑人</div>
+          <div class="lp-bar"><div class="lp-fill" id="opp-lp-fill"></div></div>
+          <div class="lp-num" id="opp-lp">4000</div>
+        </div>
+        <div class="hand-count" id="opp-hand-count">手牌 5</div>
+      </div>
+
+      <!-- 我方信息 -->
+      <div id="my-panel" class="player-panel bottom">
+        <div class="avatar yugi"></div>
+        <div class="pinfo">
+          <div class="pname">武藤游戏</div>
+          <div class="lp-bar"><div class="lp-fill" id="my-lp-fill"></div></div>
+          <div class="lp-num" id="my-lp">4000</div>
+        </div>
+      </div>
+
+      <!-- 阶段指示 -->
+      <div id="phase-bar">
+        <div class="phase-chip" data-phase="draw">抽牌</div>
+        <div class="phase-chip" data-phase="standby">准备</div>
+        <div class="phase-chip" data-phase="main1">主要1</div>
+        <div class="phase-chip" data-phase="battle">战斗</div>
+        <div class="phase-chip" data-phase="main2">主要2</div>
+        <div class="phase-chip" data-phase="end">结束</div>
+      </div>
+      <div id="turn-indicator"></div>
+
+      <!-- 阶段操作按钮 -->
+      <div id="phase-actions" class="hidden">
+        <button id="btn-battle" class="btn-phase hidden">⚔ 战斗阶段</button>
+        <button id="btn-main2" class="btn-phase hidden">主要阶段 2</button>
+        <button id="btn-end" class="btn-phase">结束回合</button>
+      </div>
+
+      <!-- 手牌 -->
+      <div id="hand-area"></div>
+
+      <!-- 卡片详情 -->
+      <div id="card-detail" class="hidden">
+        <img id="detail-img" alt="card" />
+        <div id="detail-name"></div>
+        <div id="detail-stats"></div>
+        <div id="detail-text"></div>
+      </div>
+
+      <!-- 操作菜单（点击卡片弹出） -->
+      <div id="action-menu" class="hidden"></div>
+
+      <!-- 提示/确认框 -->
+      <div id="prompt-box" class="hidden">
+        <div id="prompt-text"></div>
+        <div id="prompt-buttons"></div>
+      </div>
+
+      <!-- 选择目标提示条 -->
+      <div id="select-banner" class="hidden"></div>
+
+      <!-- 台词框 -->
+      <div id="dialogue" class="hidden">
+        <div id="dialogue-speaker"></div>
+        <div id="dialogue-text"></div>
+      </div>
+
+      <!-- 决斗日志 -->
+      <div id="duel-log"></div>
+
+      <!-- 大字幕（召唤名/攻击宣言） -->
+      <div id="cutin" class="hidden"></div>
+    </div>
+
+    <!-- 结算画面 -->
+    <div id="result-screen" class="hidden">
+      <div class="result-inner">
+        <div id="result-title"></div>
+        <div id="result-reason"></div>
+        <button id="btn-restart" class="btn-duel">再战一局</button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
