@@ -11,13 +11,14 @@ import {
   type PlayerState, nextUid,
 } from './types';
 import { EFFECTS, getSetCardActivatable } from './effects';
+import { getStatus, hasStatus, removeStatus, statusValue, tickStatus } from './status';
 
 function makeInst(defId: number, owner: PlayerId): CardInst {
   return {
     uid: nextUid(), def: CARDS[defId], owner,
     location: 'deck', zone: -1, position: 'atk', faceUp: false,
     hasAttacked: false, changedPosition: false, summonedTurn: -1,
-    spellboundBy: null, bindingTarget: null, swordsTurns: 0, setTurn: -1,
+    setTurn: -1, statuses: [],
   };
 }
 
@@ -53,7 +54,7 @@ export class Duel {
       grave: [],
       monsters: [null, null, null, null, null],
       spellTraps: [null, null, null, null, null],
-      normalSummoned: false, attackLockTurns: 0, crushVirusTurns: 0,
+      normalSummoned: false, statuses: [],
     });
     this.state = {
       players: [mk(0), mk(1)],
@@ -125,7 +126,8 @@ export class Duel {
       if (c.location === 'monster') {
         for (const pid of [0, 1] as PlayerId[]) {
           for (const st of this.fieldSpellTraps(pid)) {
-            if (st.bindingTarget === c.uid) { st.bindingTarget = null; bindings.push(st); }
+            const binding = getStatus(st, 'binding');
+            if (binding && binding.refUid === c.uid) { removeStatus(st, 'binding'); bindings.push(st); }
           }
         }
       }
@@ -149,19 +151,12 @@ export class Duel {
 
   async damage(player: PlayerId, amount: number, kind: 'battle' | 'effect') {
     if (amount <= 0) return;
-    // 栗子球：受到战斗伤害时可从手牌舍弃使伤害变 0
+    // 手牌触发（战斗伤害窗口）：按手牌顺序取第一张声明 onBattleDamage 的卡，确认一次
     if (kind === 'battle') {
-      const pl = this.p(player);
-      const kuriboh = pl.hand.find(h => h.def.effectId === 'kuriboh');
-      if (kuriboh) {
-        const use = await this.agents[player].confirm(
-          `即将受到 ${amount} 点战斗伤害——舍弃「栗子球」使伤害变为 0？`, kuriboh, { damage: amount });
-        if (use) {
-          await this.emit({ type: 'kuriboh', player, card: kuriboh });
-          await this.toGrave([kuriboh]);
-          await this.emit({ type: 'log', text: `${pl.name} 的栗子球挡下了全部伤害！` });
-          return;
-        }
+      const cand = this.p(player).hand.find(h => EFFECTS[h.def.effectId ?? '']?.onBattleDamage);
+      if (cand) {
+        const eff = EFFECTS[cand.def.effectId ?? ''];
+        if (await eff.onBattleDamage!(this, player, cand, amount)) return;
       }
     }
     const pl = this.p(player);
@@ -208,7 +203,7 @@ export class Duel {
     pl.hand.push(card);
     if (!silent) await this.emit({ type: 'draw', player: id, card });
     // 死之卡组破坏病毒：抽到攻击力 1500 以上怪兽即破坏
-    if (pl.crushVirusTurns > 0 && card.def.kind === 'monster' && (card.def.atk ?? 0) >= 1500) {
+    if (statusValue(pl, 'crushVirus') > 0 && card.def.kind === 'monster' && (card.def.atk ?? 0) >= 1500) {
       await this.emit({ type: 'log', text: `病毒侵蚀！${pl.name} 抽到的「${card.def.name}」被破坏！` });
       await this.toGrave([card]);
     }
@@ -234,7 +229,7 @@ export class Duel {
 
     // 准备阶段：死之卡组破坏病毒倒数（抽牌判定在抽牌阶段已完成）
     await this.setPhase('standby');
-    if (pl.crushVirusTurns > 0) pl.crushVirusTurns--;
+    tickStatus(pl, 'crushVirus');
 
     // 主要阶段 1
     await this.setPhase('main1');
@@ -254,15 +249,12 @@ export class Duel {
 
     await this.setPhase('end');
     // 光之护封剑：在被封锁方的回合结束时倒数，封满 3 个回合
-    if (pl.attackLockTurns > 0) {
-      pl.attackLockTurns--;
-      if (pl.attackLockTurns === 0) {
-        for (const pid of [0, 1] as PlayerId[]) {
-          const swords = this.fieldSpellTraps(pid).find(st => st.def.effectId === 'swords' && st.faceUp);
-          if (swords) await this.destroyCards([swords], 'effect');
-        }
-        await this.emit({ type: 'log', text: '光之护封剑的封锁解除了！' });
+    if (tickStatus(pl, 'attackLock')) {
+      for (const pid of [0, 1] as PlayerId[]) {
+        const swords = this.fieldSpellTraps(pid).find(st => st.def.effectId === 'swords' && st.faceUp);
+        if (swords) await this.destroyCards([swords], 'effect');
       }
+      await this.emit({ type: 'log', text: '光之护封剑的封锁解除了！' });
     }
     s.turnPlayer = (1 - id) as PlayerId;
   }
@@ -335,7 +327,7 @@ export class Duel {
     // 表示形式变更 / 反转召唤
     for (const m of this.fieldMonsters(id)) {
       if (m.summonedTurn === s.turnCount || m.changedPosition || m.hasAttacked) continue;
-      if (m.spellboundBy !== null) continue;
+      if (hasStatus(m, 'sealed')) continue;
       if (!m.faceUp) acts.push({ kind: 'flipSummon', card: m });
       else acts.push({ kind: 'changePosition', card: m });
     }
@@ -347,12 +339,12 @@ export class Duel {
   canEnterBattle(id: PlayerId): boolean {
     // 先攻第 1 回合不能攻击
     if (this.state.turnCount === 1) return false;
-    if (this.p(id).attackLockTurns > 0) return false;
+    if (statusValue(this.p(id), 'attackLock') > 0) return false;
     return this.fieldMonsters(id).some(m => this.canAttackWith(m));
   }
 
   canAttackWith(m: CardInst): boolean {
-    return m.faceUp && m.position === 'atk' && !m.hasAttacked && m.spellboundBy === null;
+    return m.faceUp && m.position === 'atk' && !m.hasAttacked && !hasStatus(m, 'sealed');
   }
 
   tributesNeededFor(c: CardInst): number {
@@ -464,7 +456,7 @@ export class Duel {
     card.position = pos;
     card.faceUp = true;
     card.summonedTurn = this.state.turnCount;
-    card.spellboundBy = null;
+    removeStatus(card, 'sealed');
     card.hasAttacked = false;
     pl.monsters[zone] = card;
     await this.emit({ type: 'summon', card, how });
@@ -566,48 +558,15 @@ export class Duel {
     attacker.hasAttacked = true;
     await this.emit({ type: 'attackDeclare', attacker, target });
 
-    // —— 攻击宣言时点：对方陷阱响应窗口 ——
+    // —— 攻击宣言时点：对方陷阱响应窗口（分发给触发注册表，引擎不再硬编码效果 id）——
     const trap = await this.askAttackResponseTrap(oppId, attacker);
     if (trap) {
-      const effId = trap.def.effectId;
-      if (effId === 'mirror_force') {
-        await this.activateTrapCard(oppId, trap);
-        const targets = this.fieldMonsters(id).filter(m => m.faceUp && m.position === 'atk');
-        await this.emit({ type: 'attackNegated', attacker, reason: '圣防护罩 -反射镜力-' });
-        await this.destroyCards(targets, 'effect');
-        return false;
-      }
-      if (effId === 'magic_cylinder') {
-        await this.activateTrapCard(oppId, trap);
-        await this.emit({ type: 'attackNegated', attacker, reason: '魔法筒' });
-        await this.damage(id, this.getAtk(attacker), 'effect');
-        return false;
-      }
-      if (effId === 'negate_attack') {
-        await this.activateTrapCard(oppId, trap);
-        await this.emit({ type: 'attackNegated', attacker, reason: '攻击的无力化' });
-        return true;
-      }
-      if (effId === 'spellbinding') {
-        await this.activateTrapCard(oppId, trap, true);
-        if (this.canTarget(attacker)) {
-          attacker.spellboundBy = trap.uid;
-          trap.bindingTarget = attacker.uid;
-          await this.emit({ type: 'attackNegated', attacker, reason: '六芒星的诅咒' });
-          await this.emit({ type: 'effect', card: trap, text: `「${attacker.def.name}」被六芒星封印了！` });
-          return false;
-        }
-      }
-      if (effId === 'ring_of_destruction') {
-        await this.activateTrapCard(oppId, trap);
-        if (this.canTarget(attacker)) {
-          const atkVal = this.getAtk(attacker);
-          await this.emit({ type: 'effect', card: trap, text: `破坏轮套上了「${attacker.def.name}」！` });
-          await this.destroyCards([attacker], 'effect');
-          await this.damage(id, atkVal, 'effect');
-          if (!this.state.over) await this.damage(oppId, atkVal, 'effect');
-          return false;
-        }
+      const eff = EFFECTS[trap.def.effectId ?? ''];
+      if (eff?.onAttackDeclared) {
+        const outcome = await eff.onAttackDeclared(this, oppId, trap, attacker);
+        if (outcome === 'ended') return true;    // 攻击的无力化：战斗阶段强制结束
+        if (outcome === 'negated') return false; // 本次攻击被无效化
+        // 'fizzle'：陷阱未生效（对象受保护），攻击照常结算
       }
     }
 

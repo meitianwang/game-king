@@ -6,15 +6,7 @@ import { Duel } from '../src/engine/duel';
 import { KaibaAI } from '../src/engine/ai';
 import { YUGI_DECK, YUGI_EXTRA, KAIBA_DECK, KAIBA_EXTRA } from '../src/data/decks';
 import type { DuelEvent } from '../src/engine/types';
-
-function mulberry32(seed: number) {
-  return () => {
-    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+import { mulberry32 } from './rng';
 
 const evName = (ev: DuelEvent): string => {
   switch (ev.type) {
@@ -33,7 +25,7 @@ const evName = (ev: DuelEvent): string => {
     case 'destroy': return `破坏: ${ev.cards.map(c => c.def.name).join(',')} (${ev.reason})`;
     case 'effect': return `✨ ${ev.text}`;
     case 'log': return `· ${ev.text}`;
-    case 'kuriboh': return `🟤 玩家${ev.player} 舍弃栗子球！伤害变0`;
+    case 'trigger': return `✨ 玩家${ev.player} 触发「${ev.card.def.name}」！`;
     case 'gameOver': return `\n🏆 玩家${ev.winner} 获胜！（${ev.reason}）`;
     default: return '';
   }

@@ -1,0 +1,606 @@
+{
+  "note": "引擎行为基线：npm run golden 录制，npm run golden:check 校验。任何引擎改动后 check 必须全绿或显式重录。",
+  "seedCount": 50,
+  "seeds": [
+    {
+      "seed": 1000,
+      "sha256": "25d1d55a3ad061a1715c8fe78b0a9e7cc481a61c17b812a15a873ca7a4f226e1",
+      "winner": 0,
+      "turns": 5,
+      "lp": [
+        2300,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 66
+    },
+    {
+      "seed": 1007,
+      "sha256": "971ae3c75fdb9a21b2bf62f120b1b216f0229980099a2caa2def81ac91626232",
+      "winner": 0,
+      "turns": 15,
+      "lp": [
+        3500,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 193
+    },
+    {
+      "seed": 1014,
+      "sha256": "32a007a3c2aa2f577e0bb7cef41b4fbb2e78b2a0c65831032c5a4689f80d8ca4",
+      "winner": 1,
+      "turns": 20,
+      "lp": [
+        0,
+        1300
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 228
+    },
+    {
+      "seed": 1021,
+      "sha256": "0d43cb658ff0f2f61db481ee902109f12ae67b63c9a441d976f2c4cb65c0144e",
+      "winner": 0,
+      "turns": 6,
+      "lp": [
+        2300,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 68
+    },
+    {
+      "seed": 1028,
+      "sha256": "e32c47bc2c39abda32ce4d3c6aa9a366588fef0d6c3ca20029ac3b56032d880e",
+      "winner": 0,
+      "turns": 9,
+      "lp": [
+        3800,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 102
+    },
+    {
+      "seed": 1035,
+      "sha256": "b3aa60e2cc2ed7589f01303f29ce84fce7912ad6ef281ac201b791ff9dc096b9",
+      "winner": 0,
+      "turns": 13,
+      "lp": [
+        900,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 185
+    },
+    {
+      "seed": 1042,
+      "sha256": "ab91056ddcbb752c8652beaa39ade0501a4004156c4e5e0be3d2676f20301cfb",
+      "winner": 1,
+      "turns": 6,
+      "lp": [
+        0,
+        800
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 92
+    },
+    {
+      "seed": 1049,
+      "sha256": "023ca2b0aadc93f1f85fd7cdc5291241d5f2352e75b27dfb7a3e65648be3c5ed",
+      "winner": 1,
+      "turns": 9,
+      "lp": [
+        0,
+        3100
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 98
+    },
+    {
+      "seed": 1056,
+      "sha256": "167a7872f91fc161012a54a05ba6bfff38578cc39172cca8cd0d8862890a45b2",
+      "winner": 1,
+      "turns": 6,
+      "lp": [
+        0,
+        2200
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 76
+    },
+    {
+      "seed": 1063,
+      "sha256": "69cae845cda303034549042b26f4b4a24059e56fee8e91327a68ffde7b556697",
+      "winner": 0,
+      "turns": 21,
+      "lp": [
+        3100,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 242
+    },
+    {
+      "seed": 1070,
+      "sha256": "72f157005a74d6411abdd906d9ffd90ece15ce8517bee87e0012b9428ce60594",
+      "winner": 1,
+      "turns": 6,
+      "lp": [
+        0,
+        1800
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 69
+    },
+    {
+      "seed": 1077,
+      "sha256": "917f375c7888fa972471cb7cd9a7f92349ac8afa5b718146992aee2ed533d25f",
+      "winner": 0,
+      "turns": 12,
+      "lp": [
+        2300,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 128
+    },
+    {
+      "seed": 1084,
+      "sha256": "531f347b76b74340ea957d38051164d7ce53afd215e6ada70d9f515a611349e1",
+      "winner": 1,
+      "turns": 8,
+      "lp": [
+        0,
+        4000
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 92
+    },
+    {
+      "seed": 1091,
+      "sha256": "2fd7fa7785559c629375de4bb3f87713ea4fe843176ad41480be11c4adf5c4f1",
+      "winner": 1,
+      "turns": 10,
+      "lp": [
+        0,
+        600
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 118
+    },
+    {
+      "seed": 1098,
+      "sha256": "fd92c7ef859d1a4fbb4956cd17d5e02f5f209e3c3a3501c2f53f7e4a231c6a22",
+      "winner": 1,
+      "turns": 6,
+      "lp": [
+        0,
+        4000
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 67
+    },
+    {
+      "seed": 1105,
+      "sha256": "1621ffcc34aae3a981b09d96c9e4d01933d5e9060aa6ff07b715a248650f8fba",
+      "winner": 1,
+      "turns": 12,
+      "lp": [
+        0,
+        3600
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 142
+    },
+    {
+      "seed": 1112,
+      "sha256": "0fb5077a0b3f12cd9b9fdbe923a7758b03c844c9eb1c73c796c85faecdc37878",
+      "winner": 1,
+      "turns": 4,
+      "lp": [
+        0,
+        1500
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 58
+    },
+    {
+      "seed": 1119,
+      "sha256": "48aa06ad7e67067b548b3ddbed8e2f33cb34051a0dcfd5972338e6e72afca6ab",
+      "winner": 1,
+      "turns": 6,
+      "lp": [
+        0,
+        800
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 98
+    },
+    {
+      "seed": 1126,
+      "sha256": "d206b560d3a5bbbc395134b60a23845275b7ba2867c561099a7b3ee98abbed2a",
+      "winner": 1,
+      "turns": 6,
+      "lp": [
+        0,
+        300
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 81
+    },
+    {
+      "seed": 1133,
+      "sha256": "a6b3dc654bcc8c55923ae545f06598fd0878cf1d05ef7e5c2b104af46fd0a08d",
+      "winner": 1,
+      "turns": 12,
+      "lp": [
+        0,
+        2600
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 156
+    },
+    {
+      "seed": 1140,
+      "sha256": "d2ad55610175390d99524bedaa1fa50ef48b9af2a182e4e5b927c251ef668e83",
+      "winner": 1,
+      "turns": 10,
+      "lp": [
+        0,
+        500
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 133
+    },
+    {
+      "seed": 1147,
+      "sha256": "c68eacd2932e519e79c4aa0a527b19b7c66745dcc05ea15ec72830631e5d1e05",
+      "winner": 0,
+      "turns": 6,
+      "lp": [
+        4000,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 70
+    },
+    {
+      "seed": 1154,
+      "sha256": "db77e21dbe13c7cf316155ad0b5038e6d2d86369e5d5deb6bb88a5825a4c1505",
+      "winner": 1,
+      "turns": 8,
+      "lp": [
+        0,
+        3500
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 96
+    },
+    {
+      "seed": 1161,
+      "sha256": "0d15645b70b34f2f84680d3a9d2a828e36c5b7e1e3ee747ec19d18047b6f8f0c",
+      "winner": 0,
+      "turns": 11,
+      "lp": [
+        4000,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 133
+    },
+    {
+      "seed": 1168,
+      "sha256": "5c6f3078b222813d24afd6d1827960872c39c075e7896c11b3684bb907cc23fc",
+      "winner": 1,
+      "turns": 6,
+      "lp": [
+        0,
+        1500
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 77
+    },
+    {
+      "seed": 1175,
+      "sha256": "403af9db1d2540cd398550b000e72dc84ccf15b6b4dd79bedf2d614da3faa30e",
+      "winner": 0,
+      "turns": 14,
+      "lp": [
+        4000,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 170
+    },
+    {
+      "seed": 1182,
+      "sha256": "b7491e100a40e6474454c1cb362d777a91d678205724ede1f534f115d8ccf6d0",
+      "winner": 1,
+      "turns": 12,
+      "lp": [
+        0,
+        2800
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 143
+    },
+    {
+      "seed": 1189,
+      "sha256": "960e8459575ddba9fe319e658a7626a586a2ea881b4235212b6756deec81875e",
+      "winner": 1,
+      "turns": 8,
+      "lp": [
+        0,
+        1400
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 107
+    },
+    {
+      "seed": 1196,
+      "sha256": "a6af30958a80e266e6d4908729bc5cb70c1c5c90a846edb7df89806fac2d4f96",
+      "winner": 0,
+      "turns": 6,
+      "lp": [
+        1500,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 72
+    },
+    {
+      "seed": 1203,
+      "sha256": "d998aa12712a347387b2d7124b4cbcfa39bf5db41d11ad879646b63cfa0edde5",
+      "winner": 1,
+      "turns": 8,
+      "lp": [
+        0,
+        2100
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 104
+    },
+    {
+      "seed": 1210,
+      "sha256": "e7ce14465b4494a548995362d54a7c68c1046a4cd03f4cfad89726d3efc00495",
+      "winner": 1,
+      "turns": 6,
+      "lp": [
+        0,
+        2200
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 68
+    },
+    {
+      "seed": 1217,
+      "sha256": "f63c051483b6e9b02d52b706b035ef2d78d449b318c34ea504d9ce7dec93cefc",
+      "winner": 0,
+      "turns": 9,
+      "lp": [
+        2100,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 108
+    },
+    {
+      "seed": 1224,
+      "sha256": "352206d3127ddf67b7f82505eb477d3e0d0d13d419ec5d22b86ffea6c487e50a",
+      "winner": 0,
+      "turns": 12,
+      "lp": [
+        3700,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 138
+    },
+    {
+      "seed": 1231,
+      "sha256": "2eb6a6837c96ba4ffa013d0b8a5fed9a96c33c4d17d4a6ccfd8c30d6eec965e9",
+      "winner": 1,
+      "turns": 18,
+      "lp": [
+        0,
+        700
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 199
+    },
+    {
+      "seed": 1238,
+      "sha256": "f21062b415a4c687a7d9e479589f705ce27151b70732175640bcb376d49cab91",
+      "winner": 1,
+      "turns": 4,
+      "lp": [
+        0,
+        4000
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 58
+    },
+    {
+      "seed": 1245,
+      "sha256": "3b0982e7e9f880be3bd99b6c4de05d95ac49f182179d333c66a07ca02226f679",
+      "winner": 0,
+      "turns": 7,
+      "lp": [
+        2800,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 96
+    },
+    {
+      "seed": 1252,
+      "sha256": "ab4d45e4aff409b02dceed6c268dfcf5fc452f7a1cfc3e4825bd0d254c6f432c",
+      "winner": 0,
+      "turns": 7,
+      "lp": [
+        4000,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 79
+    },
+    {
+      "seed": 1259,
+      "sha256": "a9f5272c1de4d173affadfa4b7ec08b2d5d0c93859f2ae7300c1371992f57500",
+      "winner": 0,
+      "turns": 5,
+      "lp": [
+        4000,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 51
+    },
+    {
+      "seed": 1266,
+      "sha256": "5e9dfc63a41bc787ce4fa1625da614a2a1b092f154d9da6484f9d2ae57e32a9f",
+      "winner": 1,
+      "turns": 17,
+      "lp": [
+        0,
+        4000
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 159
+    },
+    {
+      "seed": 1273,
+      "sha256": "5995ca60da901581a2d11aa94eaa1859bbeadae494be3622a505043f9ceda96c",
+      "winner": 1,
+      "turns": 3,
+      "lp": [
+        0,
+        4000
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 44
+    },
+    {
+      "seed": 1280,
+      "sha256": "eaf0f4b19f719638d1fa7dd0881b51ffe8614ea5362f9740b584249ded8546eb",
+      "winner": 0,
+      "turns": 33,
+      "lp": [
+        1800,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 318
+    },
+    {
+      "seed": 1287,
+      "sha256": "844ecdd34ffa07b73c930d992b89bbf4b29884c5724168a78b775f4a4b8f2a96",
+      "winner": 0,
+      "turns": 6,
+      "lp": [
+        1100,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 86
+    },
+    {
+      "seed": 1294,
+      "sha256": "84f4d0345dabc3d97a8ce84bf78281dc5c84668c78714fe10bc1771c10d25578",
+      "winner": 1,
+      "turns": 10,
+      "lp": [
+        0,
+        2200
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 124
+    },
+    {
+      "seed": 1301,
+      "sha256": "c0fa681ecd9bd587d07dbbe065da4eac6b78dd1b52616273a7a3e55d6c05f7a1",
+      "winner": 1,
+      "turns": 25,
+      "lp": [
+        0,
+        3500
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 291
+    },
+    {
+      "seed": 1308,
+      "sha256": "181f1401a31dfa42cc5b44a34d1373d7118924c3b21be0ed6f30c9ea48763dfe",
+      "winner": 1,
+      "turns": 20,
+      "lp": [
+        0,
+        1400
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 240
+    },
+    {
+      "seed": 1315,
+      "sha256": "61c27e3a43a4fa6b8a86a84fe21da42d1c84c4338e42c7a3f0f60a18ddf518e8",
+      "winner": 0,
+      "turns": 7,
+      "lp": [
+        1000,
+        0
+      ],
+      "reason": "海马 的基本分归零",
+      "events": 94
+    },
+    {
+      "seed": 1322,
+      "sha256": "cd59dfb1ca3672ad7468ef3690ba1d44ed5196320b5c3034ff108a075c1a0eff",
+      "winner": 1,
+      "turns": 4,
+      "lp": [
+        0,
+        4000
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 55
+    },
+    {
+      "seed": 1329,
+      "sha256": "057e2ce60d5ca77e34fa85e638aa917270aeafbf6d8e48819d69f8dd1c2d2b47",
+      "winner": 1,
+      "turns": 8,
+      "lp": [
+        0,
+        3800
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 125
+    },
+    {
+      "seed": 1336,
+      "sha256": "e6f79591d20e6d2771be04618e7e20b08e2e8df8813388e959ea2c5367c25d6b",
+      "winner": 1,
+      "turns": 8,
+      "lp": [
+        0,
+        4000
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 82
+    },
+    {
+      "seed": 1343,
+      "sha256": "60904870ae90a56c0b3b269d03e2bf34ea9c2bef26ab1787c992ab26a0c1774f",
+      "winner": 1,
+      "turns": 16,
+      "lp": [
+        0,
+        1700
+      ],
+      "reason": "游戏 的基本分归零",
+      "events": 169
+    }
+  ]
+}

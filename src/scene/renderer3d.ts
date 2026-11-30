@@ -7,10 +7,12 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import type { CardInst, DuelEvent, DuelState, PlayerId } from '../engine/types';
+import { hasStatus, statusValue } from '../engine/status';
 import { buildArena, type Arena } from './arena';
 import { Ease, Ticker, delay, textSprite, tween } from './core';
 import { Duelist } from './duelists';
 import { FX, FieldCard, TextureBank } from './holo';
+import { initModelEnv, preloadGlbModels } from './modelLoader';
 import { Monster3D } from './rig';
 import { buildMonster } from './zoo';
 
@@ -62,10 +64,16 @@ export class DuelRenderer {
     this.camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 400);
     this.camera.position.copy(this.camHome);
     this.arena = buildArena(this.scene);
+    initModelEnv(this.renderer);
+    preloadGlbModels();
     this.fx = new FX(this.scene, this.ticker, this.bank);
 
-    // 后处理：泛光辉光（霓虹夜景/光柱/粒子的灵魂）
-    this.composer = new EffectComposer(this.renderer);
+    // 后处理：泛光辉光（开启 4x MSAA 渲染目标，消除怪兽轮廓锯齿）
+    const msaaTarget = new THREE.WebGLRenderTarget(innerWidth, innerHeight, {
+      samples: 4,
+      type: THREE.HalfFloatType,
+    });
+    this.composer = new EffectComposer(this.renderer, msaaTarget);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.55, 0.85);
     this.composer.addPass(this.bloom);
@@ -184,7 +192,7 @@ export class DuelRenderer {
           // 面向对手（模型建造时朝 +Z）
           v.holo.group.rotation.y = pid === 0 ? Math.PI : 0;
           v.holo.setDefense(m.position === 'def');
-          v.holo.setSpellbound(m.spellboundBy !== null);
+          v.holo.setSpellbound(hasStatus(m, 'sealed'));
           this.updateLabel(v, m);
         } else if (v.holo) {
           v.holo.dispose();
@@ -206,7 +214,7 @@ export class DuelRenderer {
         this.clearLabel(v);
       });
       // 光之护封剑视觉
-      this.updateSwords(pid, pl.attackLockTurns > 0);
+      this.updateSwords(pid, statusValue(pl, 'attackLock') > 0);
     }
     // 移除已离场的
     for (const [uid, v] of this.visuals) {
@@ -574,10 +582,11 @@ export class DuelRenderer {
         this.sync(state);
         break;
       }
-      case 'kuriboh': {
+      case 'trigger': {
         const pos = new THREE.Vector3(0, 1.8, ev.player === 0 ? 12.5 : -12.5);
-        this.fx.explosion(pos, 0xcc8844, true);
-        this.fx.shockRing(pos.clone().setY(0.1), 0xcc8844, 7);
+        const color = ev.card.def.holoColor ?? 0xcc8844;
+        this.fx.explosion(pos, color, true);
+        this.fx.shockRing(pos.clone().setY(0.1), color, 7);
         await delay(this.ticker, 0.5);
         break;
       }

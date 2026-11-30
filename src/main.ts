@@ -14,6 +14,7 @@ const canvas = document.getElementById('scene3d') as HTMLCanvasElement;
 const renderer = new DuelRenderer(canvas);
 const ui = new UI(renderer);
 const sfx = new SFX();
+(window as any).__gk = { renderer, ui };
 
 // ---------- 动漫台词 ----------
 const KAIBA_LINES: Record<string, string[]> = {
@@ -185,9 +186,9 @@ async function handleEvent(ev: DuelEvent): Promise<void> {
       await renderer.handleEvent(ev, state);
       break;
     }
-    case 'kuriboh': {
+    case 'trigger': {
       sfx.explosion(false);
-      void ui.cutin('栗子球防御！', 'gold');
+      void ui.cutin(`${ev.card.def.name}防御！`, 'gold');
       await renderer.handleEvent(ev, state);
       ui.sync(state);
       break;

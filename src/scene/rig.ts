@@ -170,8 +170,10 @@ export interface AnimRefs {
   head?: THREE.Object3D;        // 攻击时前探
   jaw?: THREE.Object3D;         // 攻击时张嘴
   weaponArm?: THREE.Object3D;   // 攻击时挥舞
+  shield?: THREE.Object3D;      // 盾牌（攻击盾击 / 守备举盾）
   floaty?: boolean;             // 悬浮型（漂浮起伏更大）
   breathScale?: number;         // 呼吸幅度（默认 1）
+  holoLunge?: THREE.Object3D;   // 全息投影前冲蓄力节点
 }
 
 // ---------- 3D 怪兽实体 ----------
@@ -202,12 +204,7 @@ export class Monster3D {
     this.baseY = model.position.y;
 
     // 收集材质（登场淡入/被破坏淡出用）
-    model.traverse(o => {
-      if (o instanceof THREE.Mesh) {
-        const m = o.material as THREE.Material;
-        if (!this.mats.includes(m)) this.mats.push(m);
-      }
-    });
+    this.collectMats();
 
     // 拾取包围体（不可见）
     this.hitMesh = new THREE.Mesh(
@@ -246,9 +243,7 @@ export class Monster3D {
     this.group.add(blobShadow(height * 0.42, 0.5));
 
     // 常驻动画（在基础姿态上叠加，不覆盖建造时的朝向）
-    for (const w of anim.wings ?? []) w.userData.baseRot = w.rotation.clone();
-    if (anim.head) anim.head.userData.baseRot = anim.head.rotation.clone();
-    if (anim.tail) anim.tail.userData.baseRot = anim.tail.rotation.clone();
+    this.captureBasePose();
     const phase = Math.random() * Math.PI * 2;
     ticker.add((dt, t) => {
       if (this.disposed) return false;
@@ -261,12 +256,13 @@ export class Monster3D {
         this.model.position.y = this.baseY + Math.sin(tt * 2.1) * 0.03 * breathe;
         this.model.scale.y = 1 + Math.sin(tt * 2.1) * 0.012 * breathe;
       }
-      // 翅膀：绕自身 z 轴在基础姿态上拍动（左右由镜像容器对称，同号叠加）
+      // 翅膀：绕自身 z 轴在基础姿态上拍动（支持镜像容器同号叠加或 GLB 左右对称 flapSign）
       if (this.anim.wings) {
         const flap = Math.sin(tt * 2.4) * 0.24;
         this.anim.wings.forEach((w) => {
           const base = w.userData.baseRot as THREE.Euler;
-          w.rotation.set(base.x, base.y, base.z + flap);
+          const sign = (w.userData.flapSign as number | undefined) ?? 1;
+          w.rotation.set(base.x, base.y, base.z + flap * sign);
         });
       }
       // 尾巴
@@ -285,10 +281,72 @@ export class Monster3D {
     });
   }
 
+  private collectMats() {
+    this.mats = [];
+    this.model.traverse(o => {
+      if (o instanceof THREE.Mesh) {
+        const list = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of list) {
+          if (m && !this.mats.includes(m)) {
+            if (m.userData.baseEmissiveIntensity === undefined) {
+              const mt = m as THREE.MeshStandardMaterial;
+              m.userData.baseEmissiveIntensity = mt.emissiveIntensity ?? 1;
+            }
+            this.mats.push(m);
+          }
+        }
+      }
+    });
+  }
+
+  private captureBasePose() {
+    for (const w of this.anim.wings ?? []) w.userData.baseRot = w.rotation.clone();
+    if (this.anim.head) this.anim.head.userData.baseRot = this.anim.head.rotation.clone();
+    if (this.anim.jaw) this.anim.jaw.userData.baseRot = this.anim.jaw.rotation.clone();
+    if (this.anim.tail) this.anim.tail.userData.baseRot = this.anim.tail.rotation.clone();
+    if (this.anim.shield) {
+      this.anim.shield.userData.basePos = this.anim.shield.position.clone();
+      this.anim.shield.userData.baseRot = this.anim.shield.rotation.clone();
+    }
+  }
+
+  /** 异步 GLB 加载完成后无缝热替换模型本体 */
+  swapModel(newModel: THREE.Group, newAnim: AnimRefs) {
+    if (this.disposed) return;
+    const wasVisible = this.model.visible;
+    const oldScale = this.model.scale.clone();
+    const oldRot = this.model.rotation.clone();
+    // 清理旧占位几何与材质
+    this.model.removeFromParent();
+    this.model.traverse(o => {
+      if (o instanceof THREE.Mesh && !o.userData.sharedGeo) o.geometry.dispose();
+    });
+    for (const m of this.mats) m.dispose();
+
+    this.model = newModel;
+    this.anim = newAnim;
+    this.baseY = newModel.position.y;
+    this.model.visible = wasVisible;
+    this.model.scale.copy(oldScale);
+    this.model.rotation.copy(oldRot);
+    this.group.add(this.model);
+    this.collectMats();
+    this.captureBasePose();
+    this.setDefense(this.defense);
+  }
+
   /** 立即完全可见（重连/同步用） */
   setInstant() {
     this.model.visible = true;
-    for (const m of this.mats) { m.transparent = false; m.opacity = 1; }
+    for (const m of this.mats) {
+      if (m.userData.keepTransparent) {
+        m.transparent = true;
+        m.opacity = (m.userData.baseOpacity as number | undefined) ?? 0.14;
+      } else {
+        m.transparent = false;
+        m.opacity = 1;
+      }
+    }
   }
 
   hideNow() {
@@ -305,11 +363,24 @@ export class Monster3D {
       this.model.scale.setScalar(s);
       for (const m of this.mats) {
         m.opacity = Math.min(1, k * 1.6);
-        const mt = m as THREE.MeshToonMaterial;
-        if (mt.emissive) mt.emissiveIntensity = 1 + (1 - k) * 6;
+        const mt = m as THREE.MeshStandardMaterial;
+        const baseE = (m.userData.baseEmissiveIntensity as number | undefined) ?? 1;
+        if (mt.emissive && (mt.emissive.r > 0 || mt.emissive.g > 0 || mt.emissive.b > 0)) {
+          mt.emissiveIntensity = baseE + (1 - k) * 4;
+        }
       }
     }, Ease.outCubic);
-    for (const m of this.mats) { m.transparent = false; m.opacity = 1; }
+    for (const m of this.mats) {
+      if (m.userData.keepTransparent) {
+        m.transparent = true;
+        m.opacity = (m.userData.baseOpacity as number | undefined) ?? 0.14;
+      } else {
+        m.transparent = false;
+        m.opacity = 1;
+      }
+      const mt = m as THREE.MeshStandardMaterial;
+      if (mt.emissive) mt.emissiveIntensity = (m.userData.baseEmissiveIntensity as number | undefined) ?? 1;
+    }
     this.model.scale.setScalar(1);
   }
 
@@ -324,7 +395,7 @@ export class Monster3D {
   async explode(ticker: Ticker) {
     const parts: { o: THREE.Object3D; v: THREE.Vector3; spin: THREE.Vector3 }[] = [];
     this.model.traverse(o => {
-      if (o instanceof THREE.Mesh) {
+      if (o instanceof THREE.Mesh && !o.userData.noExplode) {
         parts.push({
           o,
           v: new THREE.Vector3((Math.random() - 0.5) * 7, Math.random() * 6 + 1, (Math.random() - 0.5) * 7),
@@ -367,10 +438,30 @@ export class Monster3D {
     }
     if (this.anim.jaw) {
       const jaw = this.anim.jaw;
+      const jBase = (jaw.userData.baseRot as THREE.Euler | undefined)?.x ?? jaw.rotation.x;
       jobs.push((async () => {
-        await tween(ticker, 0.22, k => { jaw.rotation.x = k * 0.55; }, Ease.outCubic);
+        await tween(ticker, 0.22, k => { jaw.rotation.x = jBase + k * 0.55; }, Ease.outCubic);
         await tween(ticker, 0.45, () => {}, Ease.linear);
-        await tween(ticker, 0.25, k => { jaw.rotation.x = 0.55 * (1 - k); }, Ease.outCubic);
+        await tween(ticker, 0.25, k => { jaw.rotation.x = jBase + 0.55 * (1 - k); }, Ease.outCubic);
+      })());
+    }
+    if (this.anim.shield) {
+      const sh = this.anim.shield;
+      const basePos = (sh.userData.basePos as THREE.Vector3 | undefined) ?? sh.position.clone();
+      const baseRot = (sh.userData.baseRot as THREE.Euler | undefined) ?? sh.rotation.clone();
+      jobs.push((async () => {
+        await tween(ticker, 0.16, k => {
+          sh.position.z = basePos.z - k * 0.14;
+          sh.rotation.x = baseRot.x - k * 0.14;
+        }, Ease.outCubic);
+        await tween(ticker, 0.12, k => {
+          sh.position.z = basePos.z - 0.14 + k * 0.42;
+          sh.rotation.x = baseRot.x - 0.14 + k * 0.24;
+        }, Ease.inCubic);
+        await tween(ticker, 0.32, k => {
+          sh.position.z = basePos.z + 0.28 * (1 - k);
+          sh.rotation.x = baseRot.x + 0.10 * (1 - k);
+        }, Ease.outCubic);
       })());
     }
     if (this.anim.head) {
@@ -379,6 +470,23 @@ export class Monster3D {
       jobs.push((async () => {
         await tween(ticker, 0.2, k => { head.rotation.x = base - k * 0.35; }, Ease.outCubic);
         await tween(ticker, 0.5, k => { head.rotation.x = base - 0.35 + k * 0.35; }, Ease.outCubic);
+      })());
+    }
+    if (this.anim.holoLunge) {
+      const hl = this.anim.holoLunge;
+      jobs.push((async () => {
+        await tween(ticker, 0.16, k => {
+          hl.position.z = -0.22 * k;
+          hl.scale.setScalar(1 + 0.04 * k);
+        }, Ease.outCubic);
+        await tween(ticker, 0.14, k => {
+          hl.position.z = -0.22 + 0.92 * k;
+          hl.scale.setScalar(1.04 + 0.06 * k);
+        }, Ease.inCubic);
+        await tween(ticker, 0.36, k => {
+          hl.position.z = 0.70 * (1 - k);
+          hl.scale.setScalar(1 + 0.10 * (1 - k));
+        }, Ease.outCubic);
       })());
     }
     await Promise.all(jobs);
@@ -394,10 +502,17 @@ export class Monster3D {
   }
 
   setDefense(def: boolean) {
-    // 守备：俯身压低的防御姿态
+    // 守备：俯身压低的防御姿态；有盾牌组则略微压低前倾格挡
     this.defense = def;
     this.model.rotation.x = def ? 0.14 : 0;
     this.model.scale.setScalar(def ? 0.92 : 1);
+    if (this.anim.shield) {
+      const basePos = this.anim.shield.userData.basePos as THREE.Vector3 | undefined;
+      if (basePos) {
+        this.anim.shield.position.y = basePos.y + (def ? -0.05 : 0);
+        this.anim.shield.position.z = basePos.z + (def ? 0.06 : 0);
+      }
+    }
     this.updateRingColor();
   }
 
@@ -416,7 +531,7 @@ export class Monster3D {
     this.disposed = true;
     this.group.removeFromParent();
     this.group.traverse(o => {
-      if (o instanceof THREE.Mesh) o.geometry.dispose();
+      if (o instanceof THREE.Mesh && !o.userData.sharedGeo) o.geometry.dispose();
     });
     for (const m of this.mats) m.dispose();
   }

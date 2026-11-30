@@ -4,6 +4,8 @@
 
 **对局**：你使用武藤游戏的卡组，对战海马濑人（AI，青眼卡组）。
 
+> **制作路线（2026-11-08 定调：圆梦作品 · 非商用粉丝向，免费发行）**：见 [制作计划.md](制作计划.md)；战役与设计文档在 [docs/](docs/)。
+
 ## 规则（动漫·战斗城市篇）
 
 - 基本分 4000，先攻第 1 回合不能攻击
@@ -27,22 +29,21 @@ npm run dev              # 浏览器打开 http://localhost:5173
 
 ```bash
 npm run sim 50           # 引擎无头模拟 50 局（规则回归）
+npm run golden           # 录制引擎行为基线（50 固定种子完整事件流 → golden/）
+npm run golden:check     # 校验引擎行为与基线逐字节一致（引擎重构必须全绿）
 node scripts/e2e.mjs     # headless Chrome 自动对战 E2E（需本机 Chrome）
 node scripts/e2e-human.mjs # 模拟真人点击的交互链路 E2E
 ```
 
-## Steam 打包（Electron）
+## 发行（免费 · 非商用）
 
 ```bash
 npm run build            # 产出 dist/
 npx electron .           # 本机桌面壳运行
 ```
 
-发行到 Steam 的后续步骤：
-
-1. `npm i -D electron-builder`，配置 mac/win 目标产出安装包
-2. `npm i steamworks.js`，在 `electron/main.cjs` 中初始化 AppID（成就/云存档/覆盖层）
-3. Steamworks 后台上传 depot
+- 网页版：`dist/` 部署到 GitHub Pages / itch.io，浏览器即开即玩
+- 分享包：`npm i -D electron-builder`，配置 win/mac 目标产出安装包发给朋友
 
 ## 结构
 
@@ -58,4 +59,4 @@ src/
 
 ## 素材说明
 
-卡图来自 [YGOPRODeck API](https://ygoprodeck.com/api-guide/)（本地缓存于 `public/cards/`）。游戏王卡图版权归 Konami 所有，本项目仅供个人学习研究，商业发行（上架 Steam）前必须替换为自有/授权美术素材。
+卡图来自 [YGOPRODeck API](https://ygoprodeck.com/api-guide/)（本地缓存于 `public/cards/`）。游戏王卡图版权归 Konami 所有。本项目为**非商用粉丝作品**（个人圆梦与朋友分享）：不收费、不变现；未来若商业化，须先按 [docs/世界观草案.md](docs/世界观草案.md) 的存档预案全面替换为原创/授权素材。

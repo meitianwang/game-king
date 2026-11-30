@@ -2,6 +2,7 @@
 // 决斗引擎 —— 类型定义（战斗城市规则）
 // ============================================================
 import type { CardDef } from '../data/cards';
+import type { Status } from './status';
 
 export type PlayerId = 0 | 1;
 export type Phase = 'draw' | 'standby' | 'main1' | 'battle' | 'main2' | 'end';
@@ -27,14 +28,10 @@ export interface CardInst {
   changedPosition: boolean;
   /** 召唤的当回合（不能变更表示形式） */
   summonedTurn: number;
-  /** 被六芒星的诅咒封印（记录陷阱 uid） */
-  spellboundBy: number | null;
-  /** 六芒星诅咒陷阱所封印的怪兽 uid（陷阱卡自己记录） */
-  bindingTarget: number | null;
-  /** 光之护封剑剩余回合数（放在发动者的魔陷区，计对方回合） */
-  swordsTurns: number;
   /** 陷阱盖放的回合（当回合不能发动） */
   setTurn: number;
+  /** 通用状态（'sealed'=六芒星封印、'binding'=陷阱绑定记录；见 ./status.ts） */
+  statuses: Status[];
 }
 
 export interface PlayerState {
@@ -49,10 +46,8 @@ export interface PlayerState {
   spellTraps: (CardInst | null)[]; // 5 格
   /** 本回合是否已通常召唤/盖放怪兽 */
   normalSummoned: boolean;
-  /** 光之护封剑封锁剩余回合（>0 时不能攻击） */
-  attackLockTurns: number;
-  /** 死之卡组破坏病毒剩余回合（>0 时抽到的高攻怪兽被破坏） */
-  crushVirusTurns: number;
+  /** 通用状态（'attackLock'=护封剑封锁、'crushVirus'=卡组破坏病毒；见 ./status.ts） */
+  statuses: Status[];
 }
 
 export interface DuelState {
@@ -148,7 +143,8 @@ export type DuelEvent =
   | { type: 'fusionStart'; materials: CardInst[]; result: CardInst }
   | { type: 'ritualStart'; tributes: CardInst[]; result: CardInst }
   | { type: 'effect'; card: CardInst; text: string }
-  | { type: 'kuriboh'; player: PlayerId; card: CardInst }
+  /** 通用效果触发（栗子球等手牌触发；表现层按 effectId 分发） */
+  | { type: 'trigger'; player: PlayerId; card: CardInst; effectId: string }
   | { type: 'gameOver'; winner: PlayerId; reason: string }
   | { type: 'log'; text: string };
 

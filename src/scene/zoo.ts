@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import type { CardDef } from '../data/cards';
 import type { Ticker } from './core';
+import { GLB_MONSTERS, hasGlbModel, instantiateGlbAsync, tryInstantiateGlbSync } from './modelLoader';
+import { SOLID_VISION_PROTOS, hasSolidVisionProto, instantiateSolidVisionAsync } from './solidVisionHolo';
 import { AnimRefs, Monster3D, P, W, toon } from './rig';
 
 interface Built { model: THREE.Group; anim: AnimRefs; height: number; }
@@ -530,11 +532,45 @@ function fallback(def: CardDef): Built {
   }
 }
 
-/** 构建怪兽 3D 实体（按卡 id 精确造型，无则按种族兜底） */
+/** 构建怪兽 3D 实体（优先使用 3D 工作室 GLB 资产，无则按程序化造型/种族兜底） */
 export function buildMonster(def: CardDef, ticker: Ticker): Monster3D {
-  const built = (builders[def.id] ?? (() => fallback(def)))();
   // 体型差异已由各自 H 体现；整体放大适配街头对峙尺度（怪兽明显大于决斗者）
   const scale = 1.25;
+  if (hasGlbModel(def.id)) {
+    const syncHit = tryInstantiateGlbSync(def.id);
+    if (syncHit) {
+      syncHit.model.scale.multiplyScalar(scale);
+      const wrapper = new THREE.Group();
+      wrapper.add(syncHit.model);
+      return new Monster3D(def, wrapper, syncHit.anim, syncHit.height * scale, ticker);
+    }
+    // 预加载尚未完成时先用空容器占位，数毫秒内 GLB 就绪后无缝热替换
+    const targetH = GLB_MONSTERS[def.id].targetHeight;
+    const placeholder = new THREE.Group();
+    const monster = new Monster3D(def, placeholder, { breathScale: 0.75 }, targetH * scale, ticker);
+    void instantiateGlbAsync(def.id).then((loaded) => {
+      if (!loaded) return;
+      loaded.model.scale.multiplyScalar(scale);
+      const wrapper = new THREE.Group();
+      wrapper.add(loaded.model);
+      monster.swapModel(wrapper, loaded.anim);
+    });
+    return monster;
+  }
+  if (hasSolidVisionProto(def.id)) {
+    const targetH = SOLID_VISION_PROTOS[def.id].targetHeight;
+    const placeholder = new THREE.Group();
+    const monster = new Monster3D(def, placeholder, { breathScale: 1.0 }, targetH * scale, ticker);
+    void instantiateSolidVisionAsync(def.id, scale).then((loaded) => {
+      if (!loaded) return;
+      const wrapper = new THREE.Group();
+      wrapper.add(loaded.model);
+      monster.swapModel(wrapper, loaded.anim);
+    });
+    return monster;
+  }
+
+  const built = (builders[def.id] ?? (() => fallback(def)))();
   built.model.scale.multiplyScalar(scale);
   const wrapper = new THREE.Group();
   wrapper.add(built.model);

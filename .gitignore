@@ -5,3 +5,18 @@ release/
 .DS_Store
 # 卡图由 npm run download-cards 生成
 public/cards/
+# golden master 漂移调试日志（基线 golden/*.jsonl + index.json 应提交）
+golden/drift/
+# 本地工具缓存与建模中间产物（保留 25 份本地 .model3d.json 工程在磁盘，仓库仅追踪运行时 public/models/*.glb）
+.klaus/
+__pycache__/
+assets/holo-src/
+assets/models/*.model3d.json
+assets/models/*-base.glb
+assets/models/staged/
+assets/models/renders-*/
+assets/models/proto-trellis/
+assets/models/tex/
+assets/models/textures/
+assets/models/textures_v2/
+

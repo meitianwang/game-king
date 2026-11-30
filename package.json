@@ -7,9 +7,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "desktop": "npm run build && electron .",
     "preview": "vite preview",
     "download-cards": "node scripts/download-cards.mjs",
-    "sim": "tsx scripts/simulate.ts"
+    "sim": "tsx scripts/simulate.ts",
+    "golden": "tsx scripts/golden-master.ts",
+    "golden:check": "tsx scripts/golden-master.ts --check"
   },
   "dependencies": {
     "three": "^0.185.1"

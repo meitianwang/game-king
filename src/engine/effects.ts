@@ -5,12 +5,25 @@
 import { CARDS } from '../data/cards';
 import type { Duel } from './duel';
 import type { CardInst, Choice, PlayerId } from './types';
+import { hasStatus, setStatus, statusValue } from './status';
 
 export type EffectResult = 'grave' | 'field' | 'cancel';
+
+/** 攻击宣言窗口的结算结果：
+ *  ended   = 战斗阶段被强制结束（攻击的无力化）
+ *  negated = 本次攻击已被无效化，结算完毕
+ *  fizzle  = 陷阱已发动但未生效（如对象受龙之统治者保护），攻击照常结算 */
+export type AttackResponse = 'ended' | 'negated' | 'fizzle';
 
 export interface EffectImpl {
   canActivate(duel: Duel, id: PlayerId, card: CardInst): boolean;
   activate(duel: Duel, id: PlayerId, card: CardInst): Promise<EffectResult>;
+  /** 盖放陷阱可响应的窗口（取代原 ATTACK/MAIN_WINDOW_TRAPS 硬编码集合） */
+  windows?: ('main' | 'attack')[];
+  /** 攻击宣言窗口：防守方陷阱经确认后在此结算 */
+  onAttackDeclared?(duel: Duel, defenderId: PlayerId, trap: CardInst, attacker: CardInst): Promise<AttackResponse>;
+  /** 战斗伤害窗口（手牌触发）：返回 true = 本次伤害被无效化 */
+  onBattleDamage?(duel: Duel, player: PlayerId, card: CardInst, amount: number): Promise<boolean>;
 }
 
 // ---------- 融合素材匹配 ----------
@@ -101,10 +114,10 @@ export const EFFECTS: Record<string, EffectImpl> = {
 
   // 光之护封剑
   swords: {
-    canActivate: (duel, id) => duel.freeSpellZone(id) >= 0 && duel.opp(id).attackLockTurns === 0,
+    canActivate: (duel, id) => duel.freeSpellZone(id) >= 0 && statusValue(duel.opp(id), 'attackLock') === 0,
     activate: async (duel, id, card) => {
       const opp = duel.opp(id);
-      opp.attackLockTurns = 3;
+      setStatus(opp, { id: 'attackLock', value: 3 });
       // 动漫效果：圣光照出对方里侧怪兽
       for (const m of duel.fieldMonsters(opp.id)) {
         if (!m.faceUp) {
@@ -234,37 +247,70 @@ export const EFFECTS: Record<string, EffectImpl> = {
     },
   },
 
-  // ---------- 陷阱 ----------
+  // ---------- 陷阱（windows = 盖放发动窗口；onAttackDeclared = 攻击宣言结算） ----------
   mirror_force: {
     canActivate: () => true, // 时点由攻击响应窗口控制
     activate: async () => 'grave',
+    windows: ['attack'],
+    async onAttackDeclared(duel, defenderId, trap, attacker) {
+      await duel.activateTrapCard(defenderId, trap);
+      const targets = duel.fieldMonsters(attacker.owner).filter(m => m.faceUp && m.position === 'atk');
+      await duel.emit({ type: 'attackNegated', attacker, reason: '圣防护罩 -反射镜力-' });
+      await duel.destroyCards(targets, 'effect');
+      return 'negated';
+    },
   },
   magic_cylinder: {
     canActivate: () => true,
     activate: async () => 'grave',
+    windows: ['attack'],
+    async onAttackDeclared(duel, defenderId, trap, attacker) {
+      await duel.activateTrapCard(defenderId, trap);
+      await duel.emit({ type: 'attackNegated', attacker, reason: '魔法筒' });
+      await duel.damage(attacker.owner, duel.getAtk(attacker), 'effect');
+      return 'negated';
+    },
   },
   negate_attack: {
     canActivate: () => true,
     activate: async () => 'grave',
+    windows: ['attack'],
+    async onAttackDeclared(duel, defenderId, trap, attacker) {
+      await duel.activateTrapCard(defenderId, trap);
+      await duel.emit({ type: 'attackNegated', attacker, reason: '攻击的无力化' });
+      return 'ended';
+    },
   },
 
   // 六芒星的诅咒（主阶段也可对表侧怪兽发动）
   spellbinding: {
     canActivate: (duel, id) =>
-      duel.fieldMonsters((1 - id) as PlayerId).some(m => m.faceUp && m.spellboundBy === null && duel.canTarget(m)),
+      duel.fieldMonsters((1 - id) as PlayerId).some(m => m.faceUp && !hasStatus(m, 'sealed') && duel.canTarget(m)),
     activate: async (duel, id, card) => {
       const targets = duel.fieldMonsters((1 - id) as PlayerId)
-        .filter(m => m.faceUp && m.spellboundBy === null && duel.canTarget(m));
+        .filter(m => m.faceUp && !hasStatus(m, 'sealed') && duel.canTarget(m));
       if (!targets.length) return 'cancel';
       const choice = await duel.agents[id].choose(
         { type: 'target', prompt: '六芒星封印哪只怪兽？', purpose: 'spellbinding' },
         targets.map(c => ({ label: c.def.name, card: c })), true);
       if (!choice) return 'cancel';
       const t = choice[0].card!;
-      t.spellboundBy = card.uid;
-      card.bindingTarget = t.uid;
+      setStatus(t, { id: 'sealed', sourceUid: card.uid });
+      setStatus(card, { id: 'binding', refUid: t.uid });
       await duel.emit({ type: 'effect', card, text: `「${t.def.name}」被六芒星的诅咒封印，无法行动！` });
       return 'field'; // 留场
+    },
+    windows: ['attack', 'main'],
+    async onAttackDeclared(duel, defenderId, trap, attacker) {
+      await duel.activateTrapCard(defenderId, trap, true);
+      if (duel.canTarget(attacker)) {
+        setStatus(attacker, { id: 'sealed', sourceUid: trap.uid });
+        setStatus(trap, { id: 'binding', refUid: attacker.uid });
+        await duel.emit({ type: 'attackNegated', attacker, reason: '六芒星的诅咒' });
+        await duel.emit({ type: 'effect', card: trap, text: `「${attacker.def.name}」被六芒星封印了！` });
+        return 'negated';
+      }
+      return 'fizzle';
     },
   },
 
@@ -286,10 +332,24 @@ export const EFFECTS: Record<string, EffectImpl> = {
       if (!duel.state.over) await duel.damage((1 - id) as PlayerId, atkVal, 'effect');
       return 'grave';
     },
+    windows: ['attack', 'main'],
+    async onAttackDeclared(duel, defenderId, trap, attacker) {
+      await duel.activateTrapCard(defenderId, trap);
+      if (duel.canTarget(attacker)) {
+        const atkVal = duel.getAtk(attacker);
+        await duel.emit({ type: 'effect', card: trap, text: `破坏轮套上了「${attacker.def.name}」！` });
+        await duel.destroyCards([attacker], 'effect');
+        await duel.damage(attacker.owner, atkVal, 'effect');
+        if (!duel.state.over) await duel.damage(defenderId, atkVal, 'effect');
+        return 'negated';
+      }
+      return 'fizzle';
+    },
   },
 
   // 死之卡组破坏病毒
   crush_card: {
+    windows: ['main'],
     canActivate: (duel, id) =>
       duel.fieldMonsters(id).some(m => m.def.attribute === '暗' && (m.def.atk ?? 0) <= 1000),
     activate: async (duel, id, card) => {
@@ -312,25 +372,35 @@ export const EFFECTS: Record<string, EffectImpl> = {
         await duel.toGrave(handVictims);
       }
       // 之后 3 回合抽到的也破坏
-      opp.crushVirusTurns = 3;
+      setStatus(opp, { id: 'crushVirus', value: 3 });
       return 'grave';
+    },
+  },
+
+  // 栗子球（手牌触发：受战斗伤害时舍弃使伤害变 0 —— 时点由 onBattleDamage 控制）
+  kuriboh: {
+    canActivate: () => false, // 非主动发动的魔陷
+    activate: async () => 'grave',
+    async onBattleDamage(duel, player, card, amount) {
+      const use = await duel.agents[player].confirm(
+        `即将受到 ${amount} 点战斗伤害——舍弃「${card.def.name}」使伤害变为 0？`, card, { damage: amount });
+      if (!use) return false;
+      await duel.emit({ type: 'trigger', player, card, effectId: card.def.effectId ?? '' });
+      await duel.toGrave([card]);
+      await duel.emit({ type: 'log', text: `${duel.p(player).name} 的${card.def.name}挡下了全部伤害！` });
+      return true;
     },
   },
 };
 
-// ---------- 盖卡发动时机判定 ----------
-const ATTACK_WINDOW_TRAPS = new Set(['mirror_force', 'magic_cylinder', 'negate_attack', 'spellbinding', 'ring_of_destruction']);
-const MAIN_WINDOW_TRAPS = new Set(['spellbinding', 'ring_of_destruction', 'crush_card']);
-
+// ---------- 盖卡发动时机判定（窗口成员资格由各效果 windows 声明，取代硬编码集合） ----------
 export function getSetCardActivatable(duel: Duel, id: PlayerId, card: CardInst, window: 'main' | 'attack'): boolean {
-  const effId = card.def.effectId ?? '';
-  const eff = EFFECTS[effId];
+  const eff = EFFECTS[card.def.effectId ?? ''];
   if (!eff) return false;
   if (card.def.kind === 'trap') {
     // 陷阱盖放当回合不能发动
     if (card.setTurn === duel.state.turnCount && duel.state.turnPlayer === id) return false;
-    if (window === 'attack') return ATTACK_WINDOW_TRAPS.has(effId) && eff.canActivate(duel, id, card);
-    return MAIN_WINDOW_TRAPS.has(effId) && eff.canActivate(duel, id, card);
+    return !!eff.windows?.includes(window) && eff.canActivate(duel, id, card);
   }
   // 盖放的魔法：自己主阶段可发动
   if (window === 'main') return eff.canActivate(duel, id, card);
